@@ -6,7 +6,7 @@ Portal PMB Kampus merupakan sistem informasi untuk membantu proses Penerimaan Ma
 
 | NIM | Nama | Peran (Tabel 0) |
 |---|---|---|
-| 24161562019 | Moch. Khalishah Al Daffa | Koordinator dan Penulis ADR |
+| 24161562019 | Moch. Khalishah Al Daffa | Dokumentasi dan Penulis ADR |
 | 24161562013 | Aldi Yusron Fausi | Analis Solusi dan Biaya |
 | 24161562045 | Steven Reydix Natalio Yudianto | Analis Kebutuhan |
 | 24161562016 | Andivo Tegar | Perancang Diagram |
