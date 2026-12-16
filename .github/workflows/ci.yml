@@ -19,10 +19,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Nama image
+      - name: Tentukan tag image
         run: |
           REPO="${GITHUB_REPOSITORY,,}"
           echo "IMAGE=ghcr.io/$REPO:${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+          echo "PROD_IMAGE=ghcr.io/$REPO:production" >> "$GITHUB_ENV"
 
       - name: Build
         run: docker build -t "$IMAGE" .
@@ -30,14 +31,25 @@ jobs:
       - name: Test
         run: |
           docker compose up -d --wait
-          curl -fsS --retry 3 --retry-connrefused http://localhost:8080/health
+          curl -fsS --retry 3 --retry-connrefused \
+            http://localhost:8080/health
 
-      - name: Push ke GHCR
+      - name: Login ke GHCR
         if: github.event_name == 'push'
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" \
-            | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+            | docker login ghcr.io \
+              -u "${{ github.actor }}" --password-stdin
+
+      - name: Tag image production
+        if: github.event_name == 'push'
+        run: docker tag "$IMAGE" "$PROD_IMAGE"
+
+      - name: Push image ke GHCR
+        if: github.event_name == 'push'
+        run: |
           docker push "$IMAGE"
+          docker push "$PROD_IMAGE"
 
       - name: Cleanup
         if: always()
