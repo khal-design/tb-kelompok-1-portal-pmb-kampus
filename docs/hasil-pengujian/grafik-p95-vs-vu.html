@@ -1,0 +1,59 @@
+﻿
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Grafik P95 vs VU</title>
+<style>
+body {
+    font-family: Arial, sans-serif;
+    padding: 25px;
+}
+svg {
+    width: 100%;
+    max-width: 850px;
+}
+</style>
+</head>
+<body>
+<h2>Grafik P95 terhadap Jumlah VU</h2>
+<p>Hasil Pengujian Performa Portal PMB Kampus</p>
+
+<svg viewBox="0 0 850 480">
+<g stroke="#ddd" stroke-width="1">
+<path d="M100 50 H760 M100 130 H760 M100 210 H760 M100 290 H760 M100 370 H760"/>
+</g>
+
+<g font-size="14" fill="black">
+<text x="35" y="375">0</text>
+<text x="25" y="295">400</text>
+<text x="25" y="215">800</text>
+<text x="15" y="135">1200</text>
+<text x="15" y="55">1600</text>
+<text x="130" y="410">1 VU</text>
+<text x="320" y="410">25 VU</text>
+<text x="510" y="410">50 VU</text>
+<text x="700" y="410">100 VU</text>
+<text x="350" y="460">Jumlah Virtual Users (VU)</text>
+<text x="5" y="20">P95 (ms)</text>
+</g>
+
+<polyline points="150,361.5 340,320 530,318.7 720,110"
+fill="none" stroke="#1685d5" stroke-width="4"/>
+
+<g fill="#1685d5">
+<circle cx="150" cy="361.5" r="6"/>
+<circle cx="340" cy="320" r="6"/>
+<circle cx="530" cy="318.7" r="6"/>
+<circle cx="720" cy="110" r="6"/>
+</g>
+
+<g font-size="14" fill="black">
+<text x="135" y="345">42,32 ms</text>
+<text x="315" y="305">250,2 ms</text>
+<text x="505" y="303">256,7 ms</text>
+<text x="690" y="95">1300 ms</text>
+</g>
+</svg>
+</body>
+</html>
