@@ -3,7 +3,7 @@ WORKDIR /app
 COPY composer.json composer.lock ./
 RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
 
-FROM php:8.4-apache
+FROM php:8.4-apache@sha256:5c37701d2452fe28f55eb1587a973642fa087044266ea2a39d3ac29fe44fcc1d
 
 RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 
