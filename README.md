@@ -4,7 +4,7 @@ Portal PMB Kampus merupakan sistem informasi untuk membantu proses Penerimaan Ma
 
 ## Aplikasi Dasar
 
-Buku tamu dari repository `cc-NIM-app` milik **[khal-design/khalis-studnt]** dipilih sebagai aplikasi dasar pengembangan Portal PMB Kampus karena dapat digunakan sebagai fondasi pengelolaan data dan pencatatan informasi. Aplikasi tersebut dikembangkan dan disesuaikan dengan kebutuhan sistem Penerimaan Mahasiswa Baru.
+Buku tamu dari repository `cc-NIM-app` milik **[khal-design/khalis-studnt](https://github.com/khal-design/khalis-studnt)** dipilih sebagai aplikasi dasar pengembangan Portal PMB Kampus karena dapat digunakan sebagai fondasi pengelolaan data dan pencatatan informasi. Aplikasi tersebut dikembangkan dan disesuaikan dengan kebutuhan sistem Penerimaan Mahasiswa Baru.
 
 ---
 
@@ -161,6 +161,152 @@ Hasil Praktikum Modul 10 berupa pipeline CI/CD, aplikasi yang telah dideploy ke 
 
 ---
 
+# PRAKTIKUM MODUL 11 – MONITORING, LOGGING, DAN OBSERVABILITAS
+
+## Tentang Praktikum Modul 11
+
+Praktikum Modul 11 membahas penerapan monitoring, logging, dan distributed tracing untuk mengamati kondisi serta kinerja Portal PMB Kampus. Kelompok menggunakan Prometheus untuk pengumpulan metrik, Grafana untuk visualisasi dan alert, Loki untuk pengelolaan log, Tempo untuk penyimpanan dan penelusuran trace, serta OpenTelemetry untuk instrumentasi aplikasi.
+
+Praktikum juga mencakup pengujian performa menggunakan k6, penetapan Service Level Objectives (SLO), perhitungan error budget, pengujian konfigurasi worker, serta simulasi penanganan insiden.
+
+## Teknologi Modul 11
+
+- Docker dan Docker Compose
+- PostgreSQL
+- Grafana
+- Prometheus
+- Grafana Loki
+- Grafana Tempo
+- OpenTelemetry
+- Grafana k6
+- Grafana Alerting
+
+## Cara Menjalankan Modul 11
+
+Jalankan seluruh layanan menggunakan Docker Compose:
+
+```bash
+docker compose up -d --build
+```
+
+Periksa status container:
+
+```bash
+docker compose ps
+```
+
+Periksa kondisi aplikasi:
+
+```bash
+curl -i http://localhost:8080/health
+```
+
+Untuk melihat log aplikasi:
+
+```bash
+docker compose logs app
+```
+
+## Monitoring dan Observabilitas
+
+Monitoring Portal PMB Kampus dilakukan melalui beberapa komponen:
+
+| Komponen | Fungsi |
+|---|---|
+| Prometheus | Mengumpulkan dan menyimpan metrik aplikasi |
+| Grafana | Menampilkan dashboard monitoring dan alert |
+| Loki | Mengumpulkan serta mencari log aplikasi |
+| Tempo | Menyimpan dan menelusuri distributed trace |
+| OpenTelemetry | Mengirimkan data observabilitas dari aplikasi |
+| k6 | Menguji performa aplikasi dengan beban virtual user |
+
+Dashboard Grafana digunakan untuk memantau metrik seperti jumlah request, throughput, latency, P95, status aplikasi, dan availability berdasarkan metrik yang tersedia.
+
+## Hasil Pengujian Worker
+
+Pengujian dilakukan dengan beban 20 Virtual Users (VU) untuk membandingkan konfigurasi worker bawaan, 1 worker, dan 4 worker.
+
+### Perbandingan hasil pengujian Khalishah
+
+| Konfigurasi | Rata-rata k6 | P95 k6 | Throughput |
+|---|---:|---:|---:|
+| Worker bawaan | 160,88 ms | 378,85 ms | 17,10 req/s |
+| 1 worker | 802,90 ms | 1.520 ms | 10,98 req/s |
+| 4 worker | 112,67 ms | 371,01 ms | 17,78 req/s |
+
+Berdasarkan hasil tersebut, konfigurasi 4 worker memberikan hasil terbaik pada pengujian Khalishah karena menghasilkan rata-rata waktu respons dan P95 terendah serta throughput tertinggi.
+
+Dengan perkiraan penggunaan memori sekitar 9 MB untuk setiap proses worker, kebutuhan memori tambahan untuk 4 worker adalah sekitar 36 MB, di luar penggunaan memori proses utama aplikasi.
+
+## Service Level Objectives (SLO)
+
+SLO digunakan sebagai target tingkat layanan Portal PMB Kampus. Target yang digunakan dalam pengujian meliputi:
+
+| SLI | Target SLO | Keterangan |
+|---|---|---|
+| P95 halaman utama | ≤ 2.000 ms | Waktu respons persentil ke-95 |
+| Throughput | ≥ 15 req/s | Pengujian dengan 20 VU |
+| Error rate HTTP 5xx | < 0,5% | Pengamatan selama 1 jam |
+| Availability | ≥ 99,9% | Periode 30 hari |
+| Gangguan hingga alert | ≤ 2 menit | Waktu deteksi gangguan |
+
+## Error Budget
+
+Dengan target availability sebesar 99,9% selama 30 hari atau 43.200 menit, perhitungan error budget adalah:
+
+```text
+Error Budget = (1 - 0,999) × 43.200 menit
+             = 43,2 menit
+```
+
+Dengan demikian, toleransi downtime berdasarkan target availability tersebut adalah 43,2 menit dalam periode 30 hari.
+
+Pengamatan uptime P10 mencatat 584 dari 584 pemeriksaan berhasil. Hasil ini menunjukkan keberhasilan 100% pada periode pengamatan tersebut, tetapi tidak dengan sendirinya membuktikan availability selama 30 hari penuh.
+
+## Alerting dan Simulasi Insiden
+
+Grafana Alerting digunakan untuk mendeteksi gangguan berdasarkan kondisi metrik aplikasi. Pengujian alert mencakup status Pending, Firing, dan Normal.
+
+Pada simulasi E.2, kelompok melakukan pengujian gangguan database dan menjalankan prosedur penanganan insiden.
+
+### Timeline Simulasi Insiden E.2
+
+| Waktu WIB | Aktivitas | Penanggung Jawab | Hasil |
+|---|---|---|---|
+| 17:23:30 | Database dihentikan | Steven | Aplikasi mengalami gangguan |
+| 17:23:40 | Alert Pending | Aldi | Gangguan mulai terdeteksi |
+| 17:23:50 | Alert Firing | Aldi | Alert aktif |
+| 17:24:10 | Penetapan SEV-3 | Khalishah | Tingkat insiden ditentukan |
+| 17:24:25 | Mitigasi sesuai runbook | Andivo | Pemulihan dilakukan |
+| 17:24:30 | Pemeriksaan `/health` | Andivo | HTTP 200 |
+| 17:24:40 | Alert kembali Normal | Aldi | Status monitoring pulih |
+
+Simulasi menunjukkan bahwa alert berubah menjadi Pending 10 detik setelah database dihentikan dan menjadi Firing 20 detik setelah penghentian database. Endpoint `/health` kembali memberikan HTTP 200 setelah tindakan mitigasi, kemudian alert kembali Normal.
+
+## Dokumen Praktikum Modul 11
+
+Dokumentasi Modul 11 mencakup:
+
+- Hasil pengujian performa k6.
+- Hasil perbandingan konfigurasi worker.
+- Dashboard monitoring Grafana.
+- Pengumpulan metrik Prometheus.
+- Pengelolaan log menggunakan Loki.
+- Distributed tracing menggunakan Tempo dan OpenTelemetry.
+- Dokumentasi SLO dan error budget.
+- Riwayat alert Grafana.
+- Timeline dan evaluasi simulasi insiden.
+
+## Hasil Praktikum Modul 11
+
+Hasil Praktikum Modul 11 berupa penerapan monitoring, logging, dan distributed tracing pada Portal PMB Kampus. Kelompok juga melakukan pengujian performa, menetapkan target SLO, menghitung error budget, membandingkan konfigurasi worker, serta melaksanakan simulasi penanganan insiden menggunakan sistem alert dan runbook.
+
+---
+
 ## Kesimpulan
 
-Praktikum Modul 9 dan Modul 10 merupakan tahapan pengembangan Portal PMB Kampus yang saling berkaitan. Modul 9 berfokus pada perancangan dan pembangunan aplikasi berbasis cloud, sedangkan Modul 10 berfokus pada otomatisasi CI/CD, deployment, pengujian performa, serta pemantauan keandalan aplikasi.
+Praktikum Modul 9, Modul 10, dan Modul 11 merupakan tahapan pengembangan Portal PMB Kampus yang saling berkaitan.
+
+Modul 9 berfokus pada perancangan dan pembangunan aplikasi berbasis cloud. Modul 10 berfokus pada otomatisasi CI/CD, deployment, pengujian performa, serta pemantauan keandalan aplikasi. Sementara itu, Modul 11 berfokus pada monitoring, logging, distributed tracing, penetapan SLO, error budget, dan penanganan insiden.
+
+Melalui ketiga praktikum tersebut, Portal PMB Kampus dikembangkan dengan memperhatikan aspek arsitektur, otomatisasi deployment, performa, ketersediaan, serta observabilitas sistem.
