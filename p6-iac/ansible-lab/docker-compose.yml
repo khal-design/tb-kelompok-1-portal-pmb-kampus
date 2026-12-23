@@ -1,0 +1,15 @@
+services:
+  control:
+    build: ./control
+    volumes: ["./ansible:/ansible", "keys:/keys"]
+    working_dir: /ansible
+    environment:
+      ANSIBLE_CONFIG: /ansible/ansible.cfg  # tetap dibaca di Windows
+  web1:
+    build: ./target
+    volumes: ["keys:/keys:ro"]
+  web2:
+    build: ./target
+    volumes: ["keys:/keys:ro"]
+volumes:
+  keys:

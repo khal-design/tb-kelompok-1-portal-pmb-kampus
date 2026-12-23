@@ -1,0 +1,28 @@
+CONTOH FILE PRAKTIKUM P6 - INFRASTRUCTURE AS CODE
+Pasangan: Modul P06.pdf (folder Pertemuan 06)
+
+Isi zip ini sama persis dengan kode di modul, jadi kamu tidak perlu mengetik
+ulang. Tetap baca setiap file sambil mencocokkannya dengan slide.
+
+Folder         Bagian modul   Yang harus kamu ganti
+db-dev/        B              terraform.tfvars: "NIM" -> NIM-mu
+bucket-p4/     C              terraform.tfvars: "NIM" -> NIM-mu
+ansible-lab/   D              ansible/nginx.yml: nilai nim dan nama
+neon/          Opsional       terraform.tfvars: nim dan org_id
+
+Cara pakai
+1. Ekstrak zip. Folder p6-iac menggantikan perintah mkdir di B.1, C.2,
+   dan D.
+2. Buka terminal di folder bagian yang dikerjakan, mis. cd p6-iac/db-dev,
+   lalu lanjutkan modul dari B.2 (bucket-p4: dari C.3; ansible-lab: dari
+   D.1; neon: dari perintah terraform init).
+3. db-dev/main.tf sengaja belum berisi blok lifecycle. Blok itu kamu
+   tambahkan sendiri di langkah B.5.
+4. Password, API key, dan token tidak ada di file mana pun. Isi lewat
+   environment variable seperti di modul (B.2, Opsional).
+
+Catatan
+- Semua file memakai akhir baris LF. Bila VS Code menampilkan "CRLF" di
+  pojok kanan bawah, klik, pilih "LF", lalu simpan.
+- Jangan membagikan terraform.tfstate yang muncul setelah apply, dan
+  jalankan terraform destroy sebelum menghapus folder.

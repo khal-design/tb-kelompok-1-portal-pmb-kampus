@@ -1,0 +1,28 @@
+- name: Pasang Nginx ber-NIM
+  hosts: web
+  become: true
+  vars:
+    nim: "NIM"
+    nama: "Nama Mahasiswa"
+  tasks:
+    - name: Pasang paket nginx
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+    - name: Tulis halaman dari template
+      ansible.builtin.template:
+        src: templates/index.html.j2
+        dest: /var/www/html/index.html
+        mode: "0644"
+      notify: Muat ulang nginx
+    - name: Pastikan nginx berjalan
+      ansible.builtin.service:
+        name: nginx
+        state: started
+  handlers:
+    - name: Muat ulang nginx
+      ansible.builtin.service:
+        name: nginx
+        state: reloaded
