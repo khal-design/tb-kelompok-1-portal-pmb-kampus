@@ -92,6 +92,9 @@ if ($path === "/healthz") {            // dangkal: proses hidup
   time, footer { color: #555d85; font-size: .875rem; }
   time { white-space: nowrap; }
   footer { padding: 0 20px 32px; }
+  summary { cursor: pointer; }
+  summary h2 { display: inline; }
+  .gulir { max-height: 220px; overflow-y: auto; margin-top: 8px; padding-right: 8px; }
 </style>
 </head>
 <body onpageshow="document.querySelector('button').disabled = false">
@@ -110,17 +113,19 @@ if ($path === "/healthz") {            // dangkal: proses hidup
     </div>
   </form>
   <section>
-    <h2>Pendaftar terbaru</h2>
+    <details open>
+    <summary><h2>Pendaftar terbaru</h2></summary>
     <?php if (!$rows): ?>
       <p>Belum ada pendaftar. Isi namamu di atas.</p>
     <?php else: ?>
-      <ol>
+      <ol class="gulir">
       <?php foreach ($rows as $r): ?>
         <li><span><?= htmlspecialchars($r["nama"]) ?></span>
             <time><?= date("d-m H:i", strtotime($r["waktu"])) ?></time></li>
       <?php endforeach; ?>
       </ol>
     <?php endif; ?>
+    </details>
   </section>
   <section>
     <h2>Kelompok 1: Portal PMB Kampus</h2>
