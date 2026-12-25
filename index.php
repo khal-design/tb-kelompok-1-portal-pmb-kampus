@@ -42,8 +42,16 @@ if ($path === "/healthz") {            // dangkal: proses hidup
     $nama = $_POST["nama"] ?? "";
     $nama = is_string($nama) ? trim($nama) : "";
     if ($nama === "") { http_response_code(400); echo "nama wajib diisi"; exit; }
-    $st = db()->prepare("INSERT INTO tamu (nama) VALUES (?)"); // ? = parameter
-    $st->execute([mb_substr($nama, 0, 80)]);
+    $nama = mb_substr($nama, 0, 80);
+    $pdo = db();
+    $pdo->beginTransaction();
+    // kunci per nama: permintaan kembar diproses bergantian
+    $pdo->prepare("SELECT pg_advisory_xact_lock(hashtext(?))")->execute([$nama]);
+    $st = $pdo->prepare("INSERT INTO tamu (nama) SELECT CAST(? AS text)
+        WHERE NOT EXISTS (SELECT 1 FROM tamu WHERE nama = ?
+        AND waktu > now() - interval '1 minute')");
+    $st->execute([$nama, $nama]);
+    $pdo->commit();
     header("Location: /", true, 302);
 } elseif ($path === "/") {
     $sql = "SELECT nama, waktu FROM tamu ORDER BY id DESC LIMIT 20";
@@ -86,7 +94,7 @@ if ($path === "/healthz") {            // dangkal: proses hidup
   footer { padding: 0 20px 32px; }
 </style>
 </head>
-<body>
+<body onpageshow="document.querySelector('button').disabled = false">
 <header>
   <div class="wrap">
     <h1>Portal Penerimaan Mahasiswa Baru</h1>
@@ -94,7 +102,7 @@ if ($path === "/healthz") {            // dangkal: proses hidup
   </div>
 </header>
 <main class="wrap">
-  <form method="post" action="/tamu">
+  <form method="post" action="/tamu" onsubmit="this.querySelector('button').disabled = true">
     <label for="nama">Nama lengkap</label>
     <div class="baris">
       <input id="nama" name="nama" maxlength="80" autocomplete="off" required>
