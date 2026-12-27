@@ -1,8 +1,7 @@
 <?php
-// Portal PMB (aplikasi acuan P5 sampai Tugas Besar): PHP + PDO + PostgreSQL.
-// Konfigurasi dari environment variable DATABASE_URL (P5 slide 24).
-const PEMILIK = "kangmas adipati aldy";
-const VERSI = "1.1"; // dinaikkan saat rolling update (P8)
+
+const PEMILIK = "el mino";
+const VERSI = "1.3"; 
 
 // DATABASE_URL = postgresql://user:pass@host:5432/db?sslmode=require
 function db(int $timeout = 5): PDO {
@@ -17,6 +16,10 @@ function db(int $timeout = 5): PDO {
     ]);
     $pdo->exec("CREATE TABLE IF NOT EXISTS tamu (id serial PRIMARY KEY,
         nama text NOT NULL, waktu timestamptz DEFAULT now())");
+    // Kolom tambahan: ditambahkan belakangan, aman dijalankan berulang kali.
+    $pdo->exec("ALTER TABLE tamu ADD COLUMN IF NOT EXISTS jenis_kelamin text");
+    $pdo->exec("ALTER TABLE tamu ADD COLUMN IF NOT EXISTS status_immortal text");
+    $pdo->exec("ALTER TABLE tamu ADD COLUMN IF NOT EXISTS kota text");
     return $pdo;
 }
 
@@ -28,6 +31,10 @@ function json(array $data, int $code = 200): void {
 
 $path = parse_url($_SERVER["REQUEST_URI"], PHP_URL_PATH);
 $method = $_SERVER["REQUEST_METHOD"];
+
+// Pilihan formulir: daftar tetap di satu tempat (lebih mudah dirawat).
+$PILIHAN_KELAMIN = ["Laki-laki", "Perempuan"];
+$PILIHAN_IMMORTAL = ["Belum", "Sudah"];
 
 if ($path === "/healthz") {            // dangkal: proses hidup
     json(["status" => "ok"]);
@@ -43,19 +50,41 @@ if ($path === "/healthz") {            // dangkal: proses hidup
     $nama = is_string($nama) ? trim($nama) : "";
     if ($nama === "") { http_response_code(400); echo "nama wajib diisi"; exit; }
     $nama = mb_substr($nama, 0, 80);
+
+    $kelamin = $_POST["jenis_kelamin"] ?? "";
+    if (!in_array($kelamin, $PILIHAN_KELAMIN, true)) {
+        http_response_code(400); echo "jenis kelamin wajib dipilih"; exit;
+    }
+
+    $immortal = $_POST["status_immortal"] ?? "";
+    if (!in_array($immortal, $PILIHAN_IMMORTAL, true)) {
+        http_response_code(400); echo "status immortal wajib dipilih"; exit;
+    }
+
+    $kota = $_POST["kota"] ?? "";
+    $kota = is_string($kota) ? trim($kota) : "";
+    if ($kota === "") { http_response_code(400); echo "kota wajib diisi"; exit; }
+    $kota = mb_substr($kota, 0, 60);
+
     $pdo = db();
     $pdo->beginTransaction();
-    // kunci per nama: permintaan kembar diproses bergantian
+    // kunci per nama: permintaan kembar (klik berkali-kali) diproses bergantian
     $pdo->prepare("SELECT pg_advisory_xact_lock(hashtext(?))")->execute([$nama]);
-    $st = $pdo->prepare("INSERT INTO tamu (nama) SELECT CAST(? AS text)
+    $st = $pdo->prepare("INSERT INTO tamu (nama, jenis_kelamin, status_immortal, kota)
+        SELECT CAST(? AS text), CAST(? AS text), CAST(? AS text), CAST(? AS text)
         WHERE NOT EXISTS (SELECT 1 FROM tamu WHERE nama = ?
         AND waktu > now() - interval '1 minute')");
-    $st->execute([$nama, $nama]);
+    $st->execute([$nama, $kelamin, $immortal, $kota, $nama]);
     $pdo->commit();
-    header("Location: /", true, 302);
+
+    // Efek kembang api hanya untuk yang sudah Immortal.
+    $tujuan = "/" . ($immortal === "Sudah" ? "?daftar=immortal" : "?daftar=ok");
+    header("Location: $tujuan", true, 302);
 } elseif ($path === "/") {
-    $sql = "SELECT nama, waktu FROM tamu ORDER BY id DESC LIMIT 20";
+    $sql = "SELECT nama, jenis_kelamin, status_immortal, kota, waktu
+            FROM tamu ORDER BY id DESC LIMIT 20";
     $rows = db()->query($sql)->fetchAll();
+    $efekImmortal = ($_GET["daftar"] ?? "") === "immortal";
     ?>
 <!doctype html>
 <html lang="id">
@@ -68,65 +97,123 @@ if ($path === "/healthz") {            // dangkal: proses hidup
   body { margin: 0; background: #eef1f7; color: #14193a;
          font: 16px/1.6 system-ui, "Segoe UI", sans-serif; }
   header { background: #101a52; color: #fff; padding: 48px 20px 96px;
-           border-bottom: 6px solid #f2b21b; }
-  .wrap { max-width: 640px; margin: 0 auto; }
+           border-bottom: 6px solid #f2b21b; position: relative; overflow: hidden; }
+  .wrap { max-width: 640px; margin: 0 auto; position: relative; z-index: 1; }
   h1 { font: 700 2.2rem/1.2 Georgia, serif; margin: 0 0 12px; }
   header p { margin: 0; color: #cdd3f0; }
   main { padding: 0 20px 32px; }
   form, section { background: #fff; border: 1px solid #d5dbeb;
                   border-radius: 6px; padding: 24px; }
   form { margin-top: -56px; }
-  label { display: block; font-weight: 600; margin-bottom: 8px; }
+  label { display: block; font-weight: 600; margin: 16px 0 8px; }
+  label:first-of-type { margin-top: 0; }
   .baris { display: flex; flex-wrap: wrap; gap: 8px; }
-  input { flex: 1 1 220px; font: inherit; padding: 10px 12px;
+  input, select { width: 100%; font: inherit; padding: 10px 12px;
           border: 1px solid #8b93b8; border-radius: 4px; }
+  .baris input { flex: 1 1 220px; width: auto; }
   button { font: inherit; font-weight: 700; padding: 10px 24px; cursor: pointer;
-           background: #f2b21b; color: #14193a; border: 0; border-radius: 4px; }
-  input:focus-visible, button:focus-visible { outline: 3px solid #3551d1; outline-offset: 2px; }
-  section { margin-top: 20px; }
-  h2 { font: 700 1.25rem Georgia, serif; margin: 0 0 8px; }
-  ol { list-style: none; margin: 0; padding: 0; }
-  li { display: flex; justify-content: space-between; gap: 16px;
-       padding: 10px 0; border-top: 1px solid #e3e7f2; }
-  li span { overflow-wrap: anywhere; }
-  time, footer { color: #555d85; font-size: .875rem; }
-  time { white-space: nowrap; }
-  footer { padding: 0 20px 32px; }
+           background: #f2b21b; color: #14193a; border: 0; border-radius: 4px;
+           margin-top: 20px; }
+  input:focus-visible, select:focus-visible, button:focus-visible {
+    outline: 3px solid #3551d1; outline-offset: 2px; }
   summary { cursor: pointer; }
   summary h2 { display: inline; }
   .gulir { max-height: 220px; overflow-y: auto; margin-top: 8px; padding-right: 8px; }
+  section { margin-top: 20px; }
+  h2 { font: 700 1.25rem Georgia, serif; margin: 0 0 8px; }
+  ol { list-style: none; margin: 0; padding: 0; }
+  li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px;
+       padding: 10px 0; border-top: 1px solid #e3e7f2; }
+  li span { overflow-wrap: anywhere; }
+  .lencana { font-size: .75rem; font-weight: 700; padding: 2px 8px; border-radius: 99px;
+             background: #fce8b4; color: #7a5600; }
+  time, footer { color: #555d85; font-size: .875rem; }
+  time { white-space: nowrap; }
+  footer { padding: 0 20px 32px; }
+
+  /* Efek kembang api: beberapa titik melesat dan pudar */
+  .kembang { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .percik { position: absolute; top: 60%; width: 6px; height: 6px; border-radius: 50%;
+            opacity: 0; animation: meletus 1.1s ease-out forwards; }
+  @keyframes meletus {
+    0%   { transform: translate(0, 0) scale(0.4); opacity: 1; }
+    70%  { opacity: 1; }
+    100% { transform: var(--arah) scale(1); opacity: 0; }
+  }
+  .pesan-immortal { text-align: center; font-weight: 700; color: #ffe08a;
+                    margin: 0 0 8px; animation: kedip 1s ease-in-out infinite alternate; }
+  @keyframes kedip { from { opacity: .7; } to { opacity: 1; } }
 </style>
 </head>
-<body onpageshow="document.querySelector('button').disabled = false">
+<body>
 <header>
+  <?php if ($efekImmortal): ?>
+  <div class="kembang" id="kembang"></div>
+  <?php endif; ?>
   <div class="wrap">
+    <?php if ($efekImmortal): ?>
+    <p class="pesan-immortal">🎉 Selamat, pendaftar Immortal! 🎉</p>
+    <?php endif; ?>
     <h1>Portal Penerimaan Mahasiswa Baru</h1>
-    <p>Daftarkan namamu sebagai calon mahasiswa baru.</p>
+    <p>Daftarkan dirimu sebagai calon mahasiswa baru.</p>
   </div>
 </header>
 <main class="wrap">
-  <form method="post" action="/tamu" onsubmit="this.querySelector('button').disabled = true">
+  <form method="post" action="/tamu"
+        onsubmit="this.querySelector('button').disabled = true">
     <label for="nama">Nama lengkap</label>
     <div class="baris">
       <input id="nama" name="nama" maxlength="80" autocomplete="off" required>
-      <button>Daftar</button>
     </div>
+
+    <label for="jenis_kelamin">Jenis kelamin</label>
+    <select id="jenis_kelamin" name="jenis_kelamin" required>
+      <option value="" disabled selected>Pilih jenis kelamin</option>
+      <?php foreach ($PILIHAN_KELAMIN as $opsi): ?>
+        <option value="<?= htmlspecialchars($opsi) ?>"><?= htmlspecialchars($opsi) ?></option>
+      <?php endforeach; ?>
+    </select>
+
+    <label for="status_immortal">Sudah Immortal?</label>
+    <select id="status_immortal" name="status_immortal" required>
+      <option value="" disabled selected>Pilih status</option>
+      <?php foreach ($PILIHAN_IMMORTAL as $opsi): ?>
+        <option value="<?= htmlspecialchars($opsi) ?>"><?= htmlspecialchars($opsi) ?></option>
+      <?php endforeach; ?>
+    </select>
+
+    <label for="kota">Kota</label>
+    <input id="kota" name="kota" maxlength="60" autocomplete="off"
+           placeholder="mis. Tulungagung" required>
+
+    <button>Daftar</button>
   </form>
-  <section>
-    <details open>
+
+  <details open>
     <summary><h2>Pendaftar terbaru</h2></summary>
     <?php if (!$rows): ?>
-      <p>Belum ada pendaftar. Isi namamu di atas.</p>
+      <p>Belum ada pendaftar. Isi formulir di atas.</p>
     <?php else: ?>
       <ol class="gulir">
       <?php foreach ($rows as $r): ?>
-        <li><span><?= htmlspecialchars($r["nama"]) ?></span>
-            <time><?= date("d-m H:i", strtotime($r["waktu"])) ?></time></li>
+        <?php $waktu = date("d-m H:i", strtotime($r["waktu"])); ?>
+        <li>
+          <span>
+            <?= htmlspecialchars($r["nama"]) ?>
+            · <?= htmlspecialchars($r["jenis_kelamin"] ?? "-") ?>
+            · <?= htmlspecialchars($r["kota"] ?? "-") ?>
+            <?php if (($r["status_immortal"] ?? "") === "Sudah"): ?>
+              <span class="lencana">Immortal</span>
+            <?php endif; ?>
+          </span>
+          <time><?= $waktu ?></time>
+        </li>
       <?php endforeach; ?>
       </ol>
     <?php endif; ?>
-    </details>
-  </section>
+  </details>
+</main>
+<footer class="wrap">
   <section>
     <h2>Kelompok 1: Portal PMB Kampus</h2>
     <ol>
@@ -136,11 +223,41 @@ if ($path === "/healthz") {            // dangkal: proses hidup
       <li><span>Andivo Tegar Latuso</span><time>24161562016</time></li>
     </ol>
   </section>
-</main>
-<footer class="wrap">
   Dikelola oleh <?= htmlspecialchars(PEMILIK) ?><br>
   Versi <?= VERSI ?>, server <?= htmlspecialchars((string) gethostname()) ?>
 </footer>
+<?php if ($efekImmortal): ?>
+<script>
+  // Efek ringan, tanpa library: beberapa titik melesat lalu pudar.
+  (function () {
+    var kotak = document.getElementById('kembang');
+    if (!kotak) return;
+    var warna = ['#f2b21b', '#ff6b6b', '#4cd3a0', '#5aa7ff', '#e879f9'];
+    for (var i = 0; i < 28; i++) {
+      var titik = document.createElement('span');
+      titik.className = 'percik';
+      var sudut = Math.random() * Math.PI * 2;
+      var jarak = 80 + Math.random() * 120;
+      var x = Math.cos(sudut) * jarak;
+      var y = Math.sin(sudut) * jarak;
+      titik.style.left = (45 + Math.random() * 10) + '%';
+      titik.style.background = warna[i % warna.length];
+      titik.style.setProperty('--arah', 'translate(' + x + 'px, ' + y + 'px)');
+      titik.style.animationDelay = (Math.random() * 0.3) + 's';
+      kotak.appendChild(titik);
+    }
+    setTimeout(function () { kotak.remove(); }, 1600);
+
+    // Hapus ?daftar=immortal dari address bar setelah efek selesai,
+    // supaya refresh manual tidak memicu ulang animasinya.
+    setTimeout(function () {
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState(null, '', '/');
+      }
+    }, 1700);
+  })();
+</script>
+<?php endif; ?>
 </body>
 </html>
 <?php
