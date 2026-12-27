@@ -185,9 +185,21 @@ if ($path === "/healthz") {            // dangkal: proses hidup
     25% { transform: translateX(-6px); }
     75% { transform: translateX(6px); }
   }
+  /* Gambar samping: dekorasi, hanya tampil saat layar cukup lebar */
+  .samping { position: fixed; top: 0; width: 220px; height: 100%;
+             object-fit: cover; opacity: .55; z-index: 0;
+             -webkit-mask-image: linear-gradient(to bottom, transparent, black 15%, black 85%, transparent);
+                     mask-image: linear-gradient(to bottom, transparent, black 15%, black 85%, transparent); }
+  .samping-kiri  { left: 0; }
+  .samping-kanan { right: 0; }
+  @media (max-width: 1100px) { .samping { display: none; } }
 </style>
 </head>
 <body>
+<img class="samping samping-kiri" alt=""
+     src="https://images.pexels.com/photos/36078146/pexels-photo-36078146.jpeg">
+<img class="samping samping-kanan" alt=""
+     src="https://images.pexels.com/photos/15438555/pexels-photo-15438555.jpeg">
 <header>
   <?php if ($efekImmortal): ?>
   <div class="kembang" id="kembang"></div>
