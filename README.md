@@ -2,6 +2,18 @@
 
 Portal PMB Kampus merupakan sistem informasi untuk membantu proses Penerimaan Mahasiswa Baru (PMB) agar pengelolaan informasi dan data calon mahasiswa dapat dilakukan secara lebih terstruktur, efisien, dan terpusat.
 
+## Akses Aplikasi (Live Demo)
+
+Portal PMB Kampus dapat diakses melalui:
+
+https://tb-kelompok-1-portal-pmb-kampus-production-34113082.up.railway.app
+
+Pemeriksaan kondisi aplikasi dan database:
+
+https://tb-kelompok-1-portal-pmb-kampus-production-34113082.up.railway.app/health
+
+---
+
 ## Aplikasi Dasar
 
 Buku tamu dari repository `cc-NIM-app` milik **[khal-design/khalis-studnt](https://github.com/khal-design/khalis-studnt)** dipilih sebagai aplikasi dasar pengembangan Portal PMB Kampus karena dapat digunakan sebagai fondasi pengelolaan data dan pencatatan informasi. Aplikasi tersebut dikembangkan dan disesuaikan dengan kebutuhan sistem Penerimaan Mahasiswa Baru.
@@ -140,7 +152,7 @@ Hasil pengujian menunjukkan target P95 kurang dari 1 detik terpenuhi hingga 50 V
 
 Pipeline CI/CD menggunakan GitHub Actions untuk menjalankan pengujian otomatis sebelum aplikasi dilanjutkan ke tahap deployment.
 
-Aplikasi dideploy menggunakan Render dan database menggunakan Neon PostgreSQL. Informasi rahasia seperti token dan kredensial disimpan melalui konfigurasi Secrets, bukan ditulis langsung di dalam kode sumber.
+Aplikasi awalnya direncanakan dideploy menggunakan Render, namun sejak Modul 12 deployment dipindahkan ke Railway (https://railway.com) dengan pertimbangan kemudahan pengelolaan domain dan variabel lingkungan. Database tetap menggunakan Neon PostgreSQL. Informasi rahasia seperti token dan kredensial disimpan melalui GitHub Secrets dan Railway Variables, bukan ditulis langsung di dalam kode sumber.
 
 ## Monitoring dan Reliability
 
